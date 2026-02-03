@@ -1,1102 +1,206 @@
--- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- 「 ✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦ 」
--- Brookhaven Mobile Edition - 100% Interface
--- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
--- Carregar a biblioteca Rayfield
+-- BEDWINS - Exploit GUI para BedWars (usando Rayfield)
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
--- Variáveis globais
-local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
-local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
-local Humanoid = Character:WaitForChild("Humanoid")
-local RunService = game:GetService("RunService")
-
--- Estados
-local noclipEnabled = false
-local flyEnabled = false
-local espEnabled = false
-local invisibilityEnabled = false
-local antiAfkEnabled = true
-local isFlyingUp = false
-local isFlyingDown = false
-local flySpeed = 50
-
--- Criar a janela principal
 local Window = Rayfield:CreateWindow({
-    Name = "✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦",
-    Icon = 4483362458,
-    LoadingTitle = "「 ✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦ 」",
-    LoadingSubtitle = "Brookhaven Mobile - 100% Interface",
-    ShowText = "「 ✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦ 」",
+    Name = "BEDWINS",
+    LoadingTitle = "BEDWINS Hub",
+    LoadingSubtitle = "by você :)",
     Theme = "Default",
-    ToggleUIKeybind = Enum.KeyCode.P,
+    ToggleUIKeybind = "RightControl", -- ou "K", "Insert" etc
     ConfigurationSaving = {
         Enabled = true,
-        FolderName = "BROOKHAVEN_MOBILE_HUB",
-        FileName = "MobileConfig"
-    }
+        FolderName = nil,
+        FileName = "BEDWINS_Config"
+    },
+    KeySystem = false,
 })
 
--- Criar abas
-local MainTab = Window:CreateTab("🏠 Principal", 4483362458)
-local MovementTab = Window:CreateTab("⚡ Movimento", 4483362458)
-local BodyTab = Window:CreateTab("👤 Corpo", 4483362458) 
-local SkinTab = Window:CreateTab("🎨 Skin", 4483362458)
-local VisualTab = Window:CreateTab("👁️ Visual", 4483362458)
-local TeleportTab = Window:CreateTab("📍 Teleporte", 4483362458)
+-- =============================================
+--                  Tabs
+-- =============================================
+local MainTab = Window:CreateTab("Main", "rewind") -- ícone rewind ou troque por outro
+local CombatTab = Window:CreateTab("Combat", 4483362458)
+local MiscTab = Window:CreateTab("Misc", 4483362458)
 
--- ==================== ABA PRINCIPAL ====================
-local WelcomeSection = MainTab:CreateSection("✦ 𝐁𝐄𝐌-𝐕𝐈𝐍𝐃𝐎 ✦")
+MainTab:CreateSection("Bem-vindo ao BEDWINS")
+MainTab:CreateLabel("Exploit simples para BedWars", nil, Color3.fromRGB(0, 255, 100), false)
 
-MainTab:CreateLabel("「 ✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦ 」", 4483362458, Color3.fromRGB(255, 50, 50), false)
-MainTab:CreateLabel("Versão Mobile - Brookhaven", "📱", Color3.fromRGB(255, 215, 0), true)
+-- =============================================
+--               Float (Air Walk ~1 stud)
+-- =============================================
+local floatEnabled = false
+local floatHeight = 3.1   -- ~1 stud acima do chão (ajusta se precisar)
+local connection
 
--- Botão de informações
-MainTab:CreateButton({
-    Name = "📊 Ver Minhas Informações",
-    Callback = function()
-        local age = LocalPlayer.AccountAge
-        local days = math.floor(age)
-        Rayfield:Notify({
-            Title = "📊 Suas Informações",
-            Content = "Nome: "..LocalPlayer.Name.."\nID: "..LocalPlayer.UserId.."\nIdade da Conta: "..days.." dias",
-            Duration = 6,
-            Image = 4483362458,
-        })
+local function updateFloat()
+    local char = game.Players.LocalPlayer.Character
+    if not char then return end
+    
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChild("Humanoid")
+    if not hrp or not hum then return end
+    
+    if floatEnabled then
+        hum.HipHeight = floatHeight
+        -- Alternativa mais "natural" (se HipHeight bugar em algum jogo):
+        -- hrp.Velocity = Vector3.new(hrp.Velocity.X, 0, hrp.Velocity.Z)  -- cancela velocidade Y
+    else
+        hum.HipHeight = 0
     end
-})
+end
 
--- Anti-AFK Automático
-local AntiAFKToggle = MainTab:CreateToggle({
-    Name = "🔄 Anti-AFK Automático",
-    CurrentValue = true,
-    Flag = "AntiAFK",
+CombatTab:CreateSection("Float Changer (Air Walk)")
+CombatTab:CreateToggle({
+    Name = "Ativar Float ~1 stud",
+    CurrentValue = false,
+    Flag = "FloatToggle",
     Callback = function(Value)
-        antiAfkEnabled = Value
+        floatEnabled = Value
         if Value then
             Rayfield:Notify({
-                Title = "✅ Anti-AFK Ativado",
-                Content = "Você não será desconectado",
-                Duration = 3,
-                Image = 4483362458,
-            })
-        end
-    end
-})
-
--- Sistema Anti-AFK
-spawn(function()
-    while true do
-        if antiAfkEnabled then
-            local VirtualUser = game:GetService("VirtualUser")
-            VirtualUser:CaptureController()
-            VirtualUser:ClickButton2(Vector2.new(0,0))
-        end
-        wait(30)
-    end
-end)
-
--- ==================== ABA MOVIMENTO ====================
-MovementTab:CreateSection("⚡ Controle de Velocidade")
-
--- Controle de velocidade
-local SpeedValue = 16
-local SpeedLabel = MovementTab:CreateLabel("Velocidade: "..SpeedValue.." studs/s", "", Color3.fromRGB(255, 255, 255), true)
-
-MovementTab:CreateButton({
-    Name = "➕ Aumentar Velocidade",
-    Callback = function()
-        SpeedValue = SpeedValue + 10
-        if SpeedValue > 200 then SpeedValue = 200 end
-        Humanoid.WalkSpeed = SpeedValue
-        SpeedLabel:Set("Velocidade: "..SpeedValue.." studs/s")
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "➖ Diminuir Velocidade",
-    Callback = function()
-        SpeedValue = SpeedValue - 10
-        if SpeedValue < 16 then SpeedValue = 16 end
-        Humanoid.WalkSpeed = SpeedValue
-        SpeedLabel:Set("Velocidade: "..SpeedValue.." studs/s")
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "🔄 Velocidade Normal",
-    Callback = function()
-        SpeedValue = 16
-        Humanoid.WalkSpeed = 16
-        SpeedLabel:Set("Velocidade: "..SpeedValue.." studs/s")
-    end
-})
-
-MovementTab:CreateDivider()
-MovementTab:CreateSection("🦘 Controle de Pulo")
-
--- Controle de altura do pulo
-local JumpValue = 50
-local JumpLabel = MovementTab:CreateLabel("Altura do Pulo: "..JumpValue, "", Color3.fromRGB(255, 255, 255), true)
-
-MovementTab:CreateButton({
-    Name = "➕ Aumentar Pulo",
-    Callback = function()
-        JumpValue = JumpValue + 25
-        if JumpValue > 500 then JumpValue = 500 end
-        Humanoid.JumpPower = JumpValue
-        JumpLabel:Set("Altura do Pulo: "..JumpValue)
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "➖ Diminuir Pulo",
-    Callback = function()
-        JumpValue = JumpValue - 25
-        if JumpValue < 50 then JumpValue = 50 end
-        Humanoid.JumpPower = JumpValue
-        JumpLabel:Set("Altura do Pulo: "..JumpValue)
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "∞ Pulo Infinito",
-    Callback = function()
-        local infiniteJump = false
-        infiniteJump = not infiniteJump
-        
-        if infiniteJump then
-            spawn(function()
-                while infiniteJump do
-                    if Character and Humanoid then
-                        Humanoid:ChangeState("Jumping")
-                    end
-                    wait(0.1)
-                end
-            end)
-            Rayfield:Notify({
-                Title = "∞ Pulo Infinito",
-                Content = "Ativado!",
-                Duration = 3,
-                Image = 4483362458,
-            })
-        end
-    end
-})
-
-MovementTab:CreateDivider()
-MovementTab:CreateSection("🕊️ Sistema de Voo")
-
--- Sistema de Fly com botões
-local flyBodyVelocity = nil
-local flyBodyGyro = nil
-
-local function StartFlying()
-    flyBodyVelocity = Instance.new("BodyVelocity")
-    flyBodyVelocity.Velocity = Vector3.new(0, 0, 0)
-    flyBodyVelocity.MaxForce = Vector3.new(10000, 10000, 10000)
-    flyBodyVelocity.P = 10000
-    flyBodyVelocity.Name = "ADMIN_FLY"
-    flyBodyVelocity.Parent = HumanoidRootPart
-    
-    flyBodyGyro = Instance.new("BodyGyro")
-    flyBodyGyro.MaxTorque = Vector3.new(10000, 10000, 10000)
-    flyBodyGyro.P = 10000
-    flyBodyGyro.Name = "ADMIN_FLY_GYRO"
-    flyBodyGyro.Parent = HumanoidRootPart
-    
-    flyEnabled = true
-end
-
-local function StopFlying()
-    flyEnabled = false
-    if flyBodyVelocity then
-        flyBodyVelocity:Destroy()
-        flyBodyVelocity = nil
-    end
-    if flyBodyGyro then
-        flyBodyGyro:Destroy()
-        flyBodyGyro = nil
-    end
-end
-
--- Botão para ativar/desativar fly
-local FlyToggle = false
-MovementTab:CreateButton({
-    Name = "🕊️ Ativar Fly",
-    Callback = function()
-        FlyToggle = not FlyToggle
-        if FlyToggle then
-            StartFlying()
-            Rayfield:Notify({
-                Title = "🕊️ Fly Ativado",
-                Content = "Use os botões abaixo para voar",
+                Title = "Float Ativado",
+                Content = "Você agora anda ~1 stud acima do chão",
                 Duration = 4,
-                Image = 4483362458,
             })
+            if connection then connection:Disconnect() end
+            connection = game:GetService("RunService").Heartbeat:Connect(updateFloat)
         else
-            StopFlying()
+            if connection then connection:Disconnect() end
+            updateFloat() -- reseta
             Rayfield:Notify({
-                Title = "🕊️ Fly Desativado",
-                Content = "Voo desativado",
-                Duration = 2,
-                Image = 4483362458,
-            })
-        end
-    end
-})
-
--- Controles de voo
-MovementTab:CreateButton({
-    Name = "⬆️ Voar para Cima",
-    Callback = function()
-        if flyEnabled and flyBodyVelocity then
-            flyBodyVelocity.Velocity = Vector3.new(0, flySpeed, 0)
-            wait(0.1)
-            flyBodyVelocity.Velocity = Vector3.new(0, 0, 0)
-        end
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "⬇️ Voar para Baixo",
-    Callback = function()
-        if flyEnabled and flyBodyVelocity then
-            flyBodyVelocity.Velocity = Vector3.new(0, -flySpeed, 0)
-            wait(0.1)
-            flyBodyVelocity.Velocity = Vector3.new(0, 0, 0)
-        end
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "🎯 Voar para Frente",
-    Callback = function()
-        if flyEnabled and flyBodyVelocity then
-            local camera = workspace.CurrentCamera
-            local direction = camera.CFrame.LookVector * flySpeed
-            flyBodyVelocity.Velocity = Vector3.new(direction.X, 0, direction.Z)
-            wait(0.1)
-            flyBodyVelocity.Velocity = Vector3.new(0, 0, 0)
-        end
-    end
-})
-
--- Controle de velocidade do fly
-MovementTab:CreateDivider()
-MovementTab:CreateSection("⚡ Velocidade do Fly")
-
-local FlySpeedLabel = MovementTab:CreateLabel("Velocidade: "..flySpeed, "", Color3.fromRGB(255, 255, 255), true)
-
-MovementTab:CreateButton({
-    Name = "➕ Aumentar Velocidade Fly",
-    Callback = function()
-        flySpeed = flySpeed + 25
-        if flySpeed > 200 then flySpeed = 200 end
-        FlySpeedLabel:Set("Velocidade: "..flySpeed)
-    end
-})
-
-MovementTab:CreateButton({
-    Name = "➖ Diminuir Velocidade Fly",
-    Callback = function()
-        flySpeed = flySpeed - 25
-        if flySpeed < 25 then flySpeed = 25 end
-        FlySpeedLabel:Set("Velocidade: "..flySpeed)
-    end
-})
-
-MovementTab:CreateDivider()
-MovementTab:CreateSection("👻 Noclip")
-
--- Noclip com botão
-local NoclipButton = MovementTab:CreateButton({
-    Name = "👻 Ativar Noclip",
-    Callback = function()
-        noclipEnabled = not noclipEnabled
-        if noclipEnabled then
-            Rayfield:Notify({
-                Title = "👻 Noclip Ativado",
-                Content = "Você pode atravessar objetos",
+                Title = "Float Desativado",
+                Content = "Voltou ao normal",
                 Duration = 3,
-                Image = 4483362458,
-            })
-        else
-            Rayfield:Notify({
-                Title = "👻 Noclip Desativado",
-                Content = "Colisão normal restaurada",
-                Duration = 3,
-                Image = 4483362458,
             })
         end
-    end
+    end,
 })
 
--- Sistema Noclip
-spawn(function()
-    while true do
-        if noclipEnabled and Character then
-            for _, part in ipairs(Character:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.CanCollide = false
-                end
-            end
+CombatTab:CreateSlider({
+    Name = "Altura do Float",
+    Range = {1, 8},
+    Increment = 0.1,
+    Suffix = "studs",
+    CurrentValue = 3.1,
+    Flag = "FloatHeight",
+    Callback = function(Value)
+        floatHeight = Value
+        if floatEnabled then
+            updateFloat()
         end
-        wait(0.1)
-    end
-end)
-
--- ==================== ABA CORPO ====================
-BodyTab:CreateSection("📏 Controle de Tamanho")
-
--- Personagem Pequeno
-BodyTab:CreateButton({
-    Name = "📏 Personagem Pequeno (50%)",
-    Callback = function()
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.Size = part.Size * 0.5
-                if part:IsA("MeshPart") then
-                    if part:FindFirstChild("Mesh") then
-                        part.Mesh.Scale = part.Mesh.Scale * 0.5
-                    end
-                end
-            end
-        end
-        Humanoid.HipHeight = Humanoid.HipHeight * 0.5
-        Rayfield:Notify({
-            Title = "📏 Tamanho Alterado",
-            Content = "Personagem reduzido pela metade",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
+    end,
 })
 
--- Personagem Grande
-BodyTab:CreateButton({
-    Name = "📐 Personagem Gigante (200%)",
-    Callback = function()
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.Size = part.Size * 2.0
-                if part:IsA("MeshPart") then
-                    if part:FindFirstChild("Mesh") then
-                        part.Mesh.Scale = part.Mesh.Scale * 2.0
-                    end
-                end
+-- =============================================
+--               Hitbox Expander
+-- =============================================
+local hitboxSize = 10     -- tamanho da hitbox expandida (quanto maior = mais fácil acertar)
+local hitboxConnection
+
+local function expandHitboxes()
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        if player ~= game.Players.LocalPlayer and player.Character then
+            local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+                hrp.Transparency = 0.7          -- semi-transparente pra ver o quanto aumentou
+                hrp.CanCollide = false          -- evita bugs de colisão
             end
         end
-        Humanoid.HipHeight = Humanoid.HipHeight * 2.0
-        Rayfield:Notify({
-            Title = "📐 Tamanho Alterado",
-            Content = "Personagem aumentado 2x",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Resetar tamanho
-BodyTab:CreateButton({
-    Name = "🔄 Tamanho Normal",
-    Callback = function()
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.Size = Vector3.new(1, 1, 1)
-                if part:IsA("MeshPart") then
-                    if part:FindFirstChild("Mesh") then
-                        part.Mesh.Scale = Vector3.new(1, 1, 1)
-                    end
-                end
-            end
-        end
-        Humanoid.HipHeight = 0
-        Rayfield:Notify({
-            Title = "🔄 Tamanho Resetado",
-            Content = "Personagem voltou ao normal",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
-BodyTab:CreateDivider()
-BodyTab:CreateSection("🎭 Partes Especiais de Corpo")
-
--- Headless
-BodyTab:CreateButton({
-    Name = "🎭 Headless (Sem Cabeça)",
-    Callback = function()
-        -- Torna a cabeça invisível
-        Character.Head.Transparency = 1
-        if Character.Head:FindFirstChild("face") then
-            Character.Head.face.Transparency = 1
-        end
-        
-        -- Torna os cabelos/acessórios invisíveis
-        for _, child in ipairs(Character.Head:GetChildren()) do
-            if child:IsA("Accessory") and child:FindFirstChild("Handle") then
-                child.Handle.Transparency = 1
-            end
-        end
-        
-        Rayfield:Notify({
-            Title = "🎭 Headless Ativado",
-            Content = "Cabeça invisível",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Zombie Parts
-BodyTab:CreateButton({
-    Name = "🧟 Aparência Zumbi",
-    Callback = function()
-        -- Corpo esverdeado
-        for _, part in ipairs(Character:GetChildren()) do
-            if part:IsA("BasePart") then
-                part.BrickColor = BrickColor.new("Olive")
-                part.Material = Enum.Material.Slate
-            end
-        end
-        
-        -- Feridas na cabeça
-        local wound = Instance.new("Decal")
-        wound.Name = "ZombieWound"
-        wound.Texture = "rbxassetid://2807205"
-        wound.Face = Enum.NormalId.Front
-        wound.Parent = Character.Head
-        
-        Rayfield:Notify({
-            Title = "🧟 Transformação Zumbi",
-            Content = "Aparencia zumbi aplicada",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Korblox Eye
-BodyTab:CreateButton({
-    Name = "👁️ Olho de Korblox",
-    Callback = function()
-        -- Cria olho flutuante
-        local eye = Instance.new("Part")
-        eye.Name = "KorbloxEye"
-        eye.Size = Vector3.new(0.5, 0.5, 0.5)
-        eye.Position = Character.Head.Position + Vector3.new(0, 1, 0)
-        eye.BrickColor = BrickColor.new("Really red")
-        eye.Material = Enum.Material.Neon
-        eye.Anchored = false
-        eye.CanCollide = false
-        
-        -- Faz o olho seguir a cabeça
-        local weld = Instance.new("Weld")
-        weld.Part0 = Character.Head
-        weld.Part1 = eye
-        weld.C0 = CFrame.new(0, 1, 0)
-        weld.Parent = eye
-        
-        eye.Parent = Character
-        
-        -- Luz vermelha
-        local light = Instance.new("PointLight")
-        light.Color = Color3.fromRGB(255, 0, 0)
-        light.Range = 10
-        light.Brightness = 2
-        light.Parent = eye
-        
-        Rayfield:Notify({
-            Title = "👁️ Olho de Korblox",
-            Content = "Olho adicionado acima da cabeça",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Corpo Transparente
-BodyTab:CreateButton({
-    Name = "👻 Corpo 50% Transparente",
-    Callback = function()
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.Transparency = 0.5
-            end
-        end
-        Rayfield:Notify({
-            Title = "👻 Transparência Ativada",
-            Content = "Corpo 50% transparente",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Corpo Neon
-BodyTab:CreateButton({
-    Name = "💡 Corpo Neon Brilhante",
-    Callback = function()
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.Material = Enum.Material.Neon
-                part.BrickColor = BrickColor.new("Bright yellow")
-                
-                -- Adiciona luz
-                local light = Instance.new("PointLight")
-                light.Color = Color3.fromRGB(255, 255, 0)
-                light.Range = 5
-                light.Brightness = 1
-                light.Parent = part
-            end
-        end
-        Rayfield:Notify({
-            Title = "💡 Corpo Neon",
-            Content = "Personagem brilhante ativado",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Resetar corpo
-BodyTab:CreateButton({
-    Name = "🔄 Resetar Corpo Completo",
-    Callback = function()
-        -- Remove partes especiais
-        for _, item in ipairs(Character:GetChildren()) do
-            if item.Name == "KorbloxEye" or item.Name == "ZombieWound" then
-                item:Destroy()
-            end
-        end
-        
-        -- Remove luzes
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("PointLight") then
-                part:Destroy()
-            end
-        end
-        
-        -- Restaura aparência normal
-        for _, part in ipairs(Character:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.Transparency = 0
-                part.BrickColor = BrickColor.new("Medium stone grey")
-                part.Material = Enum.Material.Plastic
-            end
-        end
-        
-        Character.Head.Transparency = 0
-        if Character.Head:FindFirstChild("face") then
-            Character.Head.face.Transparency = 0
-        end
-        
-        Rayfield:Notify({
-            Title = "🔄 Corpo Resetado",
-            Content = "Aparência completamente restaurada",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- ==================== ABA SKIN ====================
-SkinTab:CreateSection("🎨 Sistema de Skin")
-
--- Lista de jogadores
-local playerList = {}
-for _, player in ipairs(Players:GetPlayers()) do
-    if player ~= LocalPlayer then
-        table.insert(playerList, player.Name)
     end
 end
 
-local PlayerDropdown = SkinTab:CreateDropdown({
-    Name = "👥 Selecione um Jogador",
-    Options = playerList,
-    CurrentOption = {playerList[1] or ""},
-    MultipleOptions = false,
-    Flag = "SelectedPlayer",
-    Callback = function(Option)
-        -- Apenas armazena a seleção
-    end
+CombatTab:CreateSection("Hitbox Expander")
+CombatTab:CreateToggle({
+    Name = "Ativar Hitbox Expander",
+    CurrentValue = false,
+    Flag = "HitboxToggle",
+    Callback = function(Value)
+        if Value then
+            Rayfield:Notify({Title = "Hitbox ON", Content = "Hitboxes dos inimigos aumentadas", Duration = 4})
+            if hitboxConnection then hitboxConnection:Disconnect() end
+            hitboxConnection = game:GetService("RunService").Heartbeat:Connect(expandHitboxes)
+            expandHitboxes() -- aplica imediatamente
+        else
+            if hitboxConnection then hitboxConnection:Disconnect() end
+            -- reseta hitboxes (opcional, alguns jogos resetam sozinhos)
+            for _, player in ipairs(game.Players:GetPlayers()) do
+                if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local hrp = player.Character.HumanoidRootPart
+                    hrp.Size = Vector3.new(2,2,1)  -- tamanho padrão aproximado
+                    hrp.Transparency = 0
+                end
+            end
+            Rayfield:Notify({Title = "Hitbox OFF", Content = "Hitboxes voltaram ao normal", Duration = 3})
+        end
+    end,
 })
 
--- Atualizar lista automaticamente
-spawn(function()
-    while true do
-        wait(5)
-        local newList = {}
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer then
-                table.insert(newList, player.Name)
-            end
+CombatTab:CreateSlider({
+    Name = "Tamanho da Hitbox",
+    Range = {5, 25},
+    Increment = 1,
+    Suffix = "studs",
+    CurrentValue = 10,
+    Flag = "HitboxSize",
+    Callback = function(Value)
+        hitboxSize = Value
+        if game.Players.LocalPlayer.Character then
+            expandHitboxes()
         end
-        PlayerDropdown:SetOptions(newList)
+    end,
+})
+
+-- =============================================
+--               Voltar pro Spawn
+-- =============================================
+local spawnPosition = nil
+
+-- Tenta pegar posição de spawn uma vez (pode variar por mapa)
+task.spawn(function()
+    wait(3) -- espera carregar
+    local spawnPart = workspace:FindFirstChild("SpawnLocation", true) or workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+    if spawnPart then
+        spawnPosition = spawnPart.Position + Vector3.new(0, 3, 0)
+    else
+        -- fallback: posição inicial do personagem
+        if game.Players.LocalPlayer.Character then
+            spawnPosition = game.Players.LocalPlayer.Character.HumanoidRootPart.Position
+        end
     end
 end)
 
--- Função para copiar skin
-local function CopySkin(targetPlayer)
-    if not targetPlayer or not targetPlayer.Character then return end
-    
-    local targetChar = targetPlayer.Character
-    
-    -- Remove roupas atuais
-    for _, item in ipairs(Character:GetChildren()) do
-        if item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
-            item:Destroy()
-        end
-    end
-    
-    -- Copia cores
-    for _, part in ipairs(targetChar:GetChildren()) do
-        if part:IsA("BasePart") then
-            local myPart = Character:FindFirstChild(part.Name)
-            if myPart then
-                myPart.BrickColor = part.BrickColor
-                myPart.Material = part.Material
-            end
-        end
-    end
-    
-    -- Copia roupas e acessórios
-    for _, item in ipairs(targetChar:GetChildren()) do
-        if item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") or item:IsA("Accessory") then
-            local clone = item:Clone()
-            clone.Parent = Character
-        end
-    end
-    
-    -- Copia face
-    local targetFace = targetChar.Head:FindFirstChild("face")
-    local myFace = Character.Head:FindFirstChild("face")
-    if targetFace and myFace then
-        myFace.Texture = targetFace.Texture
-    end
-    
-    return true
-end
-
--- Botão para copiar skin
-SkinTab:CreateButton({
-    Name = "🎭 Copiar Skin do Jogador",
+MiscTab:CreateSection("Utilitários")
+MiscTab:CreateButton({
+    Name = "Voltar pro Spawn",
     Callback = function()
-        local selectedName = PlayerDropdown.CurrentOption[1]
-        if selectedName and selectedName ~= "" then
-            local targetPlayer = Players:FindFirstChild(selectedName)
-            if targetPlayer then
-                local success = CopySkin(targetPlayer)
-                if success then
-                    Rayfield:Notify({
-                        Title = "✅ Skin Copiada",
-                        Content = "Skin de "..selectedName.." copiada com sucesso!",
-                        Duration = 4,
-                        Image = 4483362458,
-                    })
-                end
-            end
+        local char = game.Players.LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") and spawnPosition then
+            char.HumanoidRootPart.CFrame = CFrame.new(spawnPosition)
+            Rayfield:Notify({
+                Title = "Teleport",
+                Content = "Teleportado para o spawn!",
+                Duration = 3.5,
+            })
         else
             Rayfield:Notify({
-                Title = "⚠️ Selecione um Jogador",
-                Content = "Escolha um jogador da lista primeiro",
-                Duration = 3,
-                Image = 4483362458,
-            })
-        end
-    end
-})
-
--- Copiar do jogador mais próximo
-SkinTab:CreateButton({
-    Name = "🎯 Copiar Skin Mais Próxima",
-    Callback = function()
-        local closestPlayer = nil
-        local closestDistance = math.huge
-        
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer and player.Character then
-                local distance = (player.Character.HumanoidRootPart.Position - HumanoidRootPart.Position).Magnitude
-                if distance < closestDistance then
-                    closestDistance = distance
-                    closestPlayer = player
-                end
-            end
-        end
-        
-        if closestPlayer then
-            CopySkin(closestPlayer)
-            Rayfield:Notify({
-                Title = "✅ Skin Copiada",
-                Content = "Skin de "..closestPlayer.Name.." copiada!",
+                Title = "Erro",
+                Content = "Spawn não encontrado ou personagem não carregou",
                 Duration = 4,
-                Image = 4483362458,
-            })
-        else
-            Rayfield:Notify({
-                Title = "❌ Nenhum jogador próximo",
-                Content = "Não há outros jogadores por perto",
-                Duration = 3,
-                Image = 4483362458,
             })
         end
-    end
+    end,
 })
 
--- Copiar de todos os jogadores (mashup)
-SkinTab:CreateButton({
-    Name = "🌈 Misturar Todas Skins",
-    Callback = function()
-        local allPlayers = {}
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer then
-                table.insert(allPlayers, player)
-            end
-        end
-        
-        if #allPlayers > 0 then
-            -- Pega uma parte de cada jogador
-            for i, player in ipairs(allPlayers) do
-                if player.Character then
-                    local parts = player.Character:GetChildren()
-                    if #parts > 0 then
-                        local randomPart = parts[math.random(1, #parts)]
-                        if randomPart:IsA("BasePart") then
-                            local myPart = Character:FindFirstChild(randomPart.Name)
-                            if myPart then
-                                myPart.BrickColor = randomPart.BrickColor
-                            end
-                        end
-                    end
-                end
-            end
-            
-            Rayfield:Notify({
-                Title = "🌈 Skin Misturada",
-                Content = "Partes de vários jogadores combinadas!",
-                Duration = 4,
-                Image = 4483362458,
-            })
-        end
-    end
-})
-
--- Resetar skin
-SkinTab:CreateButton({
-    Name = "🔄 Resetar Minha Skin Original",
-    Callback = function()
-        -- Respawn do personagem
-        local respawnLocation = HumanoidRootPart.CFrame
-        Character:BreakJoints()
-        
-        -- Aguarda respawn
-        wait(2)
-        
-        -- Reconecta variáveis
-        Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-        HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
-        Humanoid = Character:WaitForChild("Humanoid")
-        
-        -- Restaura configurações
-        Humanoid.WalkSpeed = SpeedValue
-        Humanoid.JumpPower = JumpValue
-        
-        Rayfield:Notify({
-            Title = "🔄 Skin Resetada",
-            Content = "Sua skin original foi restaurada",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- ==================== ABA VISUAL ====================
-VisualTab:CreateSection("👁️ Efeitos Visuais")
-
--- ESP (Ver jogadores)
-local espHighlights = {}
-VisualTab:CreateButton({
-    Name = "🎯 Ativar ESP (Ver Jogadores)",
-    Callback = function()
-        espEnabled = not espEnabled
-        
-        if espEnabled then
-            -- Ativa ESP para todos os jogadores
-            for _, player in ipairs(Players:GetPlayers()) do
-                if player ~= LocalPlayer and player.Character then
-                    local highlight = Instance.new("Highlight")
-                    highlight.Name = "ADMIN_ESP"
-                    highlight.FillColor = Color3.fromRGB(255, 50, 50)
-                    highlight.FillTransparency = 0.5
-                    highlight.OutlineColor = Color3.fromRGB(255, 215, 0)
-                    highlight.OutlineTransparency = 0
-                    highlight.Parent = player.Character
-                    espHighlights[player] = highlight
-                end
-            end
-            
-            Rayfield:Notify({
-                Title = "🎯 ESP Ativado",
-                Content = "Todos os jogadores estão destacados",
-                Duration = 3,
-                Image = 4483362458,
-            })
-        else
-            -- Remove ESP
-            for player, highlight in pairs(espHighlights) do
-                highlight:Destroy()
-            end
-            espHighlights = {}
-        end
-    end
-})
-
--- Invisibilidade
-VisualTab:CreateButton({
-    Name = "👻 Ativar Invisibilidade",
-    Callback = function()
-        invisibilityEnabled = not invisibilityEnabled
-        
-        if invisibilityEnabled then
-            for _, part in ipairs(Character:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.Transparency = 1
-                end
-            end
-            Rayfield:Notify({
-                Title = "👻 Invisível",
-                Content = "Você está invisível para outros",
-                Duration = 3,
-                Image = 4483362458,
-            })
-        else
-            for _, part in ipairs(Character:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.Transparency = 0
-                end
-            end
-            Rayfield:Notify({
-                Title = "👻 Visível",
-                Content = "Você está visível novamente",
-                Duration = 2,
-                Image = 4483362458,
-            })
-        end
-    end
-})
-
--- Visão Noturna
-VisualTab:CreateButton({
-    Name = "🌙 Ativar Visão Noturna",
-    Callback = function()
-        local lighting = game:GetService("Lighting")
-        lighting.Ambient = Color3.fromRGB(150, 150, 150)
-        lighting.Brightness = 2
-        Rayfield:Notify({
-            Title = "🌙 Visão Noturna",
-            Content = "Ambiente iluminado",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
-VisualTab:CreateButton({
-    Name = "☀️ Desativar Visão Noturna",
-    Callback = function()
-        local lighting = game:GetService("Lighting")
-        lighting.Ambient = Color3.fromRGB(0, 0, 0)
-        lighting.Brightness = 1
-    end
-})
-
--- X-Ray (Ver através das paredes)
-VisualTab:CreateButton({
-    Name = "🔍 Ativar X-Ray",
-    Callback = function()
-        for _, part in ipairs(workspace:GetDescendants()) do
-            if part:IsA("BasePart") and part.Transparency < 1 then
-                part.LocalTransparencyModifier = 0.5
-            end
-        end
-        Rayfield:Notify({
-            Title = "🔍 X-Ray Ativado",
-            Content = "Vendo através das paredes",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
-VisualTab:CreateButton({
-    Name = "🔍 Desativar X-Ray",
-    Callback = function()
-        for _, part in ipairs(workspace:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.LocalTransparencyModifier = 0
-            end
-        end
-    end
-})
-
--- ==================== ABA TELEPORTE ====================
-TeleportTab:CreateSection("📍 Teleportes do Brookhaven")
-
--- Teleportes para locais fixos
-local locations = {
-    {"🏠 Spawn Principal", Vector3.new(0, 5, 0)},
-    {"🏦 Banco", Vector3.new(100, 5, -50)},
-    {"🏥 Hospital", Vector3.new(-100, 5, 50)},
-    {"🏪 Shopping", Vector3.new(200, 5, 100)},
-    {"🏡 Casa Rica", Vector3.new(150, 10, -200)},
-    {"🎓 Escola", Vector3.new(-150, 5, -100)},
-    {"🚓 Delegacia", Vector3.new(50, 5, 200)},
-    {"⛪ Igreja", Vector3.new(-200, 5, -150)},
-    {"☁️ Topo do Mapa", Vector3.new(0, 500, 0)},
-    {"🕳️ Fundo do Mapa", Vector3.new(0, -100, 0)},
-}
-
-for _, loc in ipairs(locations) do
-    TeleportTab:CreateButton({
-        Name = loc[1],
-        Callback = function()
-            Character:SetPrimaryPartCFrame(CFrame.new(loc[2]))
-            Rayfield:Notify({
-                Title = "📍 Teleportado",
-                Content = loc[1],
-                Duration = 2,
-                Image = 4483362458,
-            })
-        end
-    })
-end
-
-TeleportTab:CreateDivider()
-TeleportTab:CreateSection("👥 Teleporte para Jogadores")
-
--- Lista de jogadores para teleporte
-local TeleportPlayerList = {}
-for _, player in ipairs(Players:GetPlayers()) do
-    if player ~= LocalPlayer then
-        table.insert(TeleportPlayerList, player.Name)
-    end
-end
-
-local TeleportDropdown = TeleportTab:CreateDropdown({
-    Name = "👥 Selecione Jogador para TP",
-    Options = TeleportPlayerList,
-    CurrentOption = {TeleportPlayerList[1] or ""},
-    MultipleOptions = false,
-    Flag = "TPTarget",
-    Callback = function(Option)
-        -- Armazena seleção
-    end
-})
-
-TeleportTab:CreateButton({
-    Name = "🚀 Teleportar para Jogador",
-    Callback = function()
-        local selectedName = TeleportDropdown.CurrentOption[1]
-        if selectedName and selectedName ~= "" then
-            local targetPlayer = Players:FindFirstChild(selectedName)
-            if targetPlayer and targetPlayer.Character then
-                local targetPos = targetPlayer.Character.HumanoidRootPart.Position
-                Character:SetPrimaryPartCFrame(CFrame.new(targetPos + Vector3.new(0, 3, 0)))
-                Rayfield:Notify({
-                    Title = "🚀 Teleporte Concluído",
-                    Content = "Para "..selectedName,
-                    Duration = 3,
-                    Image = 4483362458,
-                })
-            end
-        end
-    end
-})
-
--- Trazer jogador para mim
-TeleportTab:CreateButton({
-    Name = "👥 Trazer Jogador até Mim",
-    Callback = function()
-        local selectedName = TeleportDropdown.CurrentOption[1]
-        if selectedName and selectedName ~= "" then
-            local targetPlayer = Players:FindFirstChild(selectedName)
-            if targetPlayer and targetPlayer.Character then
-                local myPos = HumanoidRootPart.Position
-                targetPlayer.Character:SetPrimaryPartCFrame(CFrame.new(myPos + Vector3.new(5, 0, 5)))
-                Rayfield:Notify({
-                    Title = "👥 Jogador Trazido",
-                    Content = selectedName.." foi trazido até você",
-                    Duration = 3,
-                    Image = 4483362458,
-                })
-            end
-        end
-    end
-})
-
--- Teleporte aleatório
-TeleportTab:CreateButton({
-    Name = "🎲 Teleporte Aleatório",
-    Callback = function()
-        local randomX = math.random(-500, 500)
-        local randomZ = math.random(-500, 500)
-        Character:SetPrimaryPartCFrame(CFrame.new(randomX, 100, randomZ))
-        Rayfield:Notify({
-            Title = "🎲 Teleporte Aleatório",
-            Content = "Teleportado para posição aleatória",
-            Duration = 2,
-            Image = 4483362458,
-        })
-    end
-})
-
--- Teleporte de emergência
-TeleportTab:CreateButton({
-    Name = "🆘 Teleporte de Emergência",
-    Callback = function()
-        Character:SetPrimaryPartCFrame(CFrame.new(0, 100, 0))
-        Rayfield:Notify({
-            Title = "🆘 Emergência",
-            Content = "Teleportado para local seguro",
-            Duration = 3,
-            Image = 4483362458,
-        })
-    end
-})
-
--- ==================== SISTEMA DE RECONEXÃO ====================
--- Reconectar automaticamente quando o personagem morre
-Humanoid.Died:Connect(function()
-    wait(3)
-    Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-    HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
-    Humanoid = Character:WaitForChild("Humanoid")
-    
-    -- Reaplica configurações
-    Humanoid.WalkSpeed = SpeedValue
-    Humanoid.JumpPower = JumpValue
-    
-    if flyEnabled then
-        StartFlying()
-    end
-end)
-
--- ==================== NOTIFICAÇÃO INICIAL ====================
-task.wait(2)
+-- =============================================
+--               Finalização
+-- =============================================
 Rayfield:Notify({
-    Title = "「 ✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦ 」",
-    Content = "Brookhaven Mobile Edition carregado!\nTudo controlado por botões!",
-    Duration = 5,
+    Title = "BEDWINS carregado!",
+    Content = "Use com cuidado — muitos servidores detectam hitbox e float",
+    Duration = 6,
     Image = 4483362458,
 })
 
-print("「 ✦ 𝐀𝐃𝐌𝐈𝐍 HUB ✦ 」 Mobile Edition Carregado!")
-print("✅ 100% Controlado por Interface")
-print("✅ Otimizado para Celular")
-print("✅ Nenhuma tecla necessária")
-print("✅ Sistema de Copiar Skin Funcional")
+-- Carrega configurações salvas (se ativou ConfigurationSaving)
+Rayfield:LoadConfiguration()
